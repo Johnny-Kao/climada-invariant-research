@@ -500,6 +500,12 @@ class TestImpactCalc(unittest.TestCase):
         icalc = ImpactCalc(exp, ENT.impact_funcs, HAZ)
         with self.assertLogs(ILOG, level="INFO") as logs:
             impact = icalc.impact(ignore_cover=True)
+        print(
+            "corrected insured metrics:",
+            impact.at_event[[13809, 12147]],
+            impact.eai_exp[[0, 25, 49]],
+            impact.aai_agg,
+        )
         self.assertIn("cover and/or deductible columns detected", logs.output[1])
         self.assertEqual(icalc.n_events, len(impact.at_event))
         self.assertEqual(0, impact.at_event[0])
