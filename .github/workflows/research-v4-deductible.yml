@@ -34,5 +34,4 @@ jobs:
       - name: Run focused deductible tests
         run: >-
           python -m pytest -q climada/engine/test/test_impact_calc.py
-          -k "deductible or insured_impact"
         shell: bash -el {0}
