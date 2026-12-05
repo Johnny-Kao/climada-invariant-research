@@ -520,17 +520,25 @@ class TestImpactCalc(unittest.TestCase):
         exp.gdf["deductible"] = exp.gdf["value"].to_numpy() + 1.0
         icalc = ImpactCalc(exp, ENT.impact_funcs, HAZ)
 
-        impact = icalc.impact(ignore_cover=True)
-
-        negative_metrics = (
-            np.count_nonzero(impact.at_event < 0.0),
-            np.count_nonzero(impact.eai_exp < 0.0),
-            impact.aai_agg < 0.0,
+        impact_saved = icalc.impact(ignore_cover=True, save_mat=True)
+        impact_streamed = icalc.impact(
+            ignore_cover=True, save_mat=False, assign_centroids=False
         )
-        self.assertEqual(negative_metrics, (0, 0, False))
-        np.testing.assert_array_equal(impact.at_event, np.zeros(HAZ.size))
-        np.testing.assert_array_equal(impact.eai_exp, np.zeros(len(exp.gdf)))
-        self.assertEqual(impact.aai_agg, 0.0)
+
+        for impact in (impact_saved, impact_streamed):
+            negative_metrics = (
+                np.count_nonzero(impact.at_event < 0.0),
+                np.count_nonzero(impact.eai_exp < 0.0),
+                impact.aai_agg < 0.0,
+            )
+            self.assertEqual(negative_metrics, (0, 0, False))
+            np.testing.assert_array_equal(impact.at_event, np.zeros(HAZ.size))
+            np.testing.assert_array_equal(impact.eai_exp, np.zeros(len(exp.gdf)))
+            self.assertEqual(impact.aai_agg, 0.0)
+
+        np.testing.assert_array_equal(impact_saved.at_event, impact_streamed.at_event)
+        np.testing.assert_array_equal(impact_saved.eai_exp, impact_streamed.eai_exp)
+        self.assertEqual(impact_saved.aai_agg, impact_streamed.aai_agg)
 
     def test_calc_insured_impact_no_deductible(self):
         """Test compute insured impact"""
