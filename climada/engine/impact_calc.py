@@ -572,6 +572,7 @@ class ImpactCalc:
         """
         paa = hazard.get_paa(cent_idx, impf)
         mat -= paa.multiply(sparse.csr_matrix(deductible))
+        np.maximum(mat.data, 0.0, out=mat.data)
         mat.eliminate_zeros()
         return mat
 

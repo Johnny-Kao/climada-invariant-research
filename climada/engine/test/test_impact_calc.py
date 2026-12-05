@@ -517,11 +517,17 @@ class TestImpactCalc(unittest.TestCase):
     def test_calc_insured_impact_no_cover_below_deductible(self):
         """Insured losses must not become negative when no cover is applied."""
         exp = ENT.exposures.copy()
-        exp.gdf["deductible"] = np.full(len(exp.gdf), 1e20)
+        exp.gdf["deductible"] = exp.gdf["value"].to_numpy() + 1.0
         icalc = ImpactCalc(exp, ENT.impact_funcs, HAZ)
 
         impact = icalc.impact(ignore_cover=True)
 
+        negative_metrics = (
+            np.count_nonzero(impact.at_event < 0.0),
+            np.count_nonzero(impact.eai_exp < 0.0),
+            impact.aai_agg < 0.0,
+        )
+        self.assertEqual(negative_metrics, (0, 0, False))
         np.testing.assert_array_equal(impact.at_event, np.zeros(HAZ.size))
         np.testing.assert_array_equal(impact.eai_exp, np.zeros(len(exp.gdf)))
         self.assertEqual(impact.aai_agg, 0.0)
