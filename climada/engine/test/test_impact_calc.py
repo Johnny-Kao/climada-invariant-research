@@ -687,9 +687,7 @@ class TestImpactCalc(unittest.TestCase):
         hazard.get_paa.return_value = sparse.csr_matrix(
             [[1.0, 0.0], [0.1, 1.0], [0.5, 1.0]]
         )
-        mat = sparse.csr_matrix(
-            [[0.5, 0.0], [0.1, 0.75], [0.5, 0.25]]
-        )
+        mat = sparse.csr_matrix([[0.5, 0.0], [0.1, 0.75], [0.5, 0.25]])
         deductible = np.array([1.0, 0.5])
 
         result = ImpactCalc.apply_deductible_to_mat(
