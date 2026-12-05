@@ -514,6 +514,18 @@ class TestImpactCalc(unittest.TestCase):
         self.assertAlmostEqual(6.570532945599105e11, impact.tot_value)
         self.assertAlmostEqual(6511839456, impact.aai_agg, delta=1)
 
+    def test_calc_insured_impact_no_cover_below_deductible(self):
+        """Insured losses must not become negative when no cover is applied."""
+        exp = ENT.exposures.copy()
+        exp.gdf["deductible"] = np.full(len(exp.gdf), 1e20)
+        icalc = ImpactCalc(exp, ENT.impact_funcs, HAZ)
+
+        impact = icalc.impact(ignore_cover=True)
+
+        np.testing.assert_array_equal(impact.at_event, np.zeros(HAZ.size))
+        np.testing.assert_array_equal(impact.eai_exp, np.zeros(len(exp.gdf)))
+        self.assertEqual(impact.aai_agg, 0.0)
+
     def test_calc_insured_impact_no_deductible(self):
         """Test compute insured impact"""
         exp = ENT.exposures.copy()
@@ -654,6 +666,26 @@ class TestImpactCalc(unittest.TestCase):
         )
         np.testing.assert_array_equal(mat.toarray(), [[9.0, 20.0], [29.9, 39.5]])
         hazard.get_paa.assert_called_once_with(centr_idx, impf)
+
+    def test_apply_deductible_to_mat_clamps_at_zero(self):
+        """Deductibles cannot produce negative insured impact."""
+        hazard = create_autospec(HAZ)
+        hazard.get_paa.return_value = sparse.csr_matrix(
+            [[1.0, 0.0], [0.1, 1.0], [0.5, 1.0]]
+        )
+        mat = sparse.csr_matrix(
+            [[0.5, 0.0], [0.1, 0.75], [0.5, 0.25]]
+        )
+        deductible = np.array([1.0, 0.5])
+
+        result = ImpactCalc.apply_deductible_to_mat(
+            mat, deductible, hazard, np.ones(2), None
+        )
+
+        np.testing.assert_array_equal(
+            result.toarray(), [[0.0, 0.0], [0.0, 0.25], [0.0, 0.0]]
+        )
+        self.assertTrue(np.all(result.data >= 0.0))
 
     def test_stitch_risk_metrics(self):
         """Test computing risk metrics from an impact matrix generator"""

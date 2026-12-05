@@ -1,0 +1,38 @@
+name: Research — V4 deductible lower bound
+
+on:
+  push:
+    branches:
+      - research/v4-insurance-deductible-lower-bound
+
+permissions:
+  contents: read
+
+jobs:
+  focused-deductible-tests:
+    name: Focused deductible regression (Python 3.12)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout research branch
+        uses: actions/checkout@v6
+
+      - name: Create CLIMADA environment
+        uses: mamba-org/setup-micromamba@v3
+        with:
+          environment-name: climada-research
+          environment-file: requirements/env_climada.yml
+          create-args: >-
+            python=3.12
+            make
+          cache-environment: true
+
+      - name: Install CLIMADA development dependencies
+        run: python -m pip install "./[dev]"
+        shell: bash -el {0}
+
+      - name: Run focused deductible tests
+        run: >-
+          python -m pytest -q climada/engine/test/test_impact_calc.py
+          -k "deductible or insured_impact_no_cover_below_deductible"
+        shell: bash -el {0}
