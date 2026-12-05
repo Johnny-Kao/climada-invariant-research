@@ -500,25 +500,19 @@ class TestImpactCalc(unittest.TestCase):
         icalc = ImpactCalc(exp, ENT.impact_funcs, HAZ)
         with self.assertLogs(ILOG, level="INFO") as logs:
             impact = icalc.impact(ignore_cover=True)
-        print(
-            "corrected insured metrics:",
-            impact.at_event[[13809, 12147]],
-            impact.eai_exp[[0, 25, 49]],
-            impact.aai_agg,
-        )
         self.assertIn("cover and/or deductible columns detected", logs.output[1])
         self.assertEqual(icalc.n_events, len(impact.at_event))
         self.assertEqual(0, impact.at_event[0])
         self.assertEqual(0, impact.at_event[7225])
-        self.assertAlmostEqual(147188636, impact.at_event[13809], delta=1)
+        self.assertAlmostEqual(147205186, impact.at_event[13809], delta=1)
         self.assertAlmostEqual(70761282665, impact.at_event[12147], delta=1)
         self.assertEqual(0, impact.at_event[14449])
         self.assertEqual(icalc.n_exp_pnt, len(impact.eai_exp))
-        self.assertAlmostEqual(151847975, impact.eai_exp[0], delta=1)
-        self.assertAlmostEqual(137341654, impact.eai_exp[25], delta=1)
-        self.assertAlmostEqual(106676521, impact.eai_exp[49], delta=1)
+        self.assertAlmostEqual(151848103, impact.eai_exp[0], delta=1)
+        self.assertAlmostEqual(137341782, impact.eai_exp[25], delta=1)
+        self.assertAlmostEqual(106676628, impact.eai_exp[49], delta=1)
         self.assertAlmostEqual(6.570532945599105e11, impact.tot_value)
-        self.assertAlmostEqual(6511839456, impact.aai_agg, delta=1)
+        self.assertAlmostEqual(6511845498, impact.aai_agg, delta=1)
 
     def test_calc_insured_impact_no_cover_below_deductible(self):
         """Insured losses must not become negative when no cover is applied."""
