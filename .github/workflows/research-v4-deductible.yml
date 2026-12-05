@@ -4,13 +4,16 @@ on:
   push:
     branches:
       - research/v4-insurance-deductible-lower-bound
+    paths:
+      - 'climada/engine/**'
+      - '.github/workflows/research-v4-deductible.yml'
 
 permissions:
   contents: read
 
 jobs:
   focused-deductible-tests:
-    name: Focused deductible regression (Python 3.12)
+    name: ImpactCalc tests + pre-commit (Python 3.12)
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
