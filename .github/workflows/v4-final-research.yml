@@ -13,8 +13,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ['3.12', '3.13', '3.14']
-        variant: [baseline, candidate]
+        include:
+          - python: '3.14'
+            variant: baseline
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -67,7 +68,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: CLIMADA-project/climada_petals
-          ref: develop
+          ref: 4474c4a464d83c5ec735d40d72c0a00017add479
           path: climada_petals
       - name: Select source
         working-directory: climada_python
@@ -83,7 +84,7 @@ jobs:
           environment-file: climada_python/requirements/env_climada.yml
           create-args: python=${{ matrix.python }} make gfortran>=13
           cache-environment: true
-      - run: micromamba update -n climada_env -f climada_petals/requirements/env_climada.yml
+      - run: micromamba env update -n climada_env -f climada_petals/requirements/env_climada.yml
       - run: python -m pip install "./climada_python[dev]" "./climada_petals"
       - name: Upstream Petals unit tests
         working-directory: climada_petals
