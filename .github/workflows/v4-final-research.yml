@@ -1,0 +1,95 @@
+name: V4 final research validation
+on:
+  push:
+    branches: [research/v4-insurance-deductible-lower-bound]
+    paths: ['.github/workflows/v4-final-research.yml', 'research/test_v4_oracle.py', 'climada/engine/**']
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash -el {0}
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.13', '3.14']
+        variant: [baseline, candidate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Select source
+        run: |
+          if [[ "${{ matrix.variant }}" == baseline ]]; then
+            git checkout 4baccfa7223b1d92a4482975c908cd3e83a9044d
+          fi
+      - uses: mamba-org/setup-micromamba@v3
+        with:
+          environment-name: climada_env
+          environment-file: requirements/env_climada.yml
+          create-args: python=${{ matrix.python }} make
+          cache-environment: true
+      - run: python -m pip install "./[dev]"
+      - name: Independent oracle
+        if: matrix.variant == 'candidate'
+        run: python -m pytest -q -s research/test_v4_oracle.py
+      - name: Pylint
+        if: matrix.python == '3.12'
+        run: |
+          pylint --output-format=json climada/engine/impact_calc.py > pylint.json || test $? -lt 32
+      - name: Upstream core unit tests
+        if: always()
+        run: make unit_test
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: core-${{ matrix.variant }}-${{ matrix.python }}
+          path: |
+            tests_xml/tests.xml
+            pylint.json
+            coverage.xml
+  petals:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.13']
+        variant: [baseline, candidate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: climada_python
+          fetch-depth: 0
+      - uses: actions/checkout@v6
+        with:
+          repository: CLIMADA-project/climada_petals
+          ref: develop
+          path: climada_petals
+      - name: Select source
+        working-directory: climada_python
+        run: |
+          if [[ "${{ matrix.variant }}" == baseline ]]; then
+            git checkout 4baccfa7223b1d92a4482975c908cd3e83a9044d
+          fi
+          git rev-parse HEAD
+          git -C ../climada_petals rev-parse HEAD
+      - uses: mamba-org/setup-micromamba@v3
+        with:
+          environment-name: climada_env
+          environment-file: climada_python/requirements/env_climada.yml
+          create-args: python=${{ matrix.python }} make gfortran>=13
+          cache-environment: true
+      - run: micromamba update -n climada_env -f climada_petals/requirements/env_climada.yml
+      - run: python -m pip install "./climada_python[dev]" "./climada_petals"
+      - name: Upstream Petals unit tests
+        working-directory: climada_petals
+        run: make unit_test
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: petals-${{ matrix.variant }}-${{ matrix.python }}
+          path: climada_petals/tests_xml/tests.xml
