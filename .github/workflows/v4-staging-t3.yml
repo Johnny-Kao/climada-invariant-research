@@ -1,0 +1,57 @@
+name: V4 staging T3
+on:
+  push:
+    branches: [research/v4-insurance-deductible-lower-bound]
+    paths: ['.github/workflows/v4-staging-t3.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash -el {0}
+jobs:
+  staging-t3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: Johnny-Kao/climada_python
+          ref: staging/v4-deductible-lower-bound
+          fetch-depth: 0
+      - name: Verify clean staging identity
+        run: |
+          test "$(git rev-parse --short=8 HEAD)" = 55ab6001
+          test "$(git rev-list --count 4baccfa7..HEAD)" = 2
+          test "$(git diff --name-only 4baccfa7 HEAD)" = "$(printf 'climada/engine/impact_calc.py\nclimada/engine/test/test_impact_calc.py')"
+          git diff --check 4baccfa7 HEAD
+      - uses: mamba-org/setup-micromamba@v3
+        with:
+          environment-name: climada-t3
+          environment-file: requirements/env_climada.yml
+          create-args: python=3.12 make
+          cache-environment: true
+      - run: python -m pip install -e "./[dev]"
+      - name: RED with exact final regression tests
+        run: |
+          git restore --source 4baccfa7 -- climada/engine/impact_calc.py
+          set +e
+          python -m pytest -q climada/engine/test/test_impact_calc.py -k 'test_apply_deductible_to_mat_clamps_at_zero or test_calc_insured_impact_no_cover_below_deductible' --junitxml=red.xml
+          rc=$?
+          set -e
+          git restore --source HEAD -- climada/engine/impact_calc.py
+          test "$rc" = 1
+          python -c 'import xml.etree.ElementTree as E; t=E.parse("red.xml"); assert len(t.findall(".//testcase/failure"))==2; assert not t.findall(".//testcase/error")'
+      - name: GREEN
+        run: python -m pytest -q climada/engine/test/test_impact_calc.py --junitxml=green.xml
+      - name: Pre-commit
+        run: pre-commit run --files climada/engine/impact_calc.py climada/engine/test/test_impact_calc.py
+      - name: Full Core
+        run: make unit_test
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: staging-t3-evidence
+          path: |
+            red.xml
+            green.xml
+            tests_xml/tests.xml
